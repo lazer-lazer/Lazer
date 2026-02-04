@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مربعات للإعلانات</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f4;
+    margin: 0;
+    padding: 0;
+    text-align: center;
+}
+h2 {
+    padding: 20px 0;
+    background-color: #27ae60;
+    color: white;
+    margin: 0;
+}
+.contact-info {
+    padding: 20px;
+    background-color: #f39c12;
+    color: white;
+    font-size: 16px;
+    text-align: center;
+    border-radius: 8px;
+    margin: 20px auto;
+    max-width: 500px;
+}
+.contact-info a {
+    color: white;
+    text-decoration: underline;
+}
+.ad-grid {
+    display: grid;
+    grid-template-columns: repeat(50, 20px);
+    gap: 2px;
+    max-width: 1024px;
+    margin: 20px auto;
+}
+.ad {
+    width: 20px;
+    height: 20px;
+    background-color: #ddd;
+    cursor: pointer;
+    font-size: 10px;
+    text-align: center;
+    line-height: 20px;
+}
+.ad.sold {
+    background-color: #3498db;
+    color: white;
+    cursor: default;
+}
+.modal {
+    display: none;
+    position: fixed;
+    top:0; left:0;
+    width:100%; height:100%;
+    background: rgba(0,0,0,0.7);
+    justify-content:center;
+    align-items:center;
+}
+.modal-content {
+    background:white;
+    padding:20px;
+    border-radius:8px;
+    text-align:center;
+}
+button {
+    padding: 8px 16px;
+    margin-top: 10px;
+    cursor: pointer;
+}
+</style>
+</head>
+<body>
+
+<h2>مربعات افتراضية للبيع</h2>
+
+<div class="contact-info">
+لشراء المربعات، تواصل معنا عبر البريد الإلكتروني: <br>
+<a href="mailto:blackabdo2004@gmail.com">blackabdo2004@gmail.com</a>
+<br><br>
+To purchase squares, contact us via email: <br>
+<a href="mailto:blackabdo2004@gmail.com">blackabdo2004@gmail.com</a>
+</div>
+
+<div class="ad-grid" id="ad-container"></div>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <h3>أدخل اسم شركتك</h3>
+    <input type="text" id="companyName" placeholder="اسم الشركة">
+    <br>
+    <button id="payButton">ادفع 1$ عبر PayPal</button>
+  </div>
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_AUTH_DOMAIN",
+  projectId: "YOUR_PROJECT_ID",
+  storageBucket: "YOUR_STORAGE_BUCKET",
+  messagingSenderId: "YOUR_MSG_ID",
+  appId: "YOUR_APP_ID"
+};
+
+// تهيئة Firebase
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+const totalSquares = 1000;
+const container = document.getElementById('ad-container');
+const modal = document.getElementById('modal');
+const companyInput = document.getElementById('companyName');
+const payButton = document.getElementById('payButton');
+let selectedAd = null;
+
+// **رابط PayPal الخاص بك**
+const paypalLink = "https://www.paypal.com/ncp/payment/5QDNRE7ZFUW6E";
+
+// إنشاء المربعات أو تحميل حالة البيع من Firestore
+for (let i = 1; i <= totalSquares; i++) {
+    const ad = document.createElement('div');
+    ad.className = 'ad';
+    ad.dataset.id = i;
+    
+    // التحقق من اسم الشركة في Firestore
+    db.collection("squares").doc(i.toString()).get().then(doc => {
+        if(doc.exists && doc.data().sold) {
+            ad.textContent = doc.data().name;
+            ad.classList.add('sold');
+        }
+    });
+
+    ad.addEventListener('click', () => {
+        if (!ad.classList.contains('sold')) {
+            selectedAd = ad;
+            companyInput.value = "";
+            modal.style.display = "flex";
+        }
+    });
+    container.appendChild(ad);
+}
+
+// الدفع وإضافة الاسم بعد الدفع
+payButton.addEventListener('click', () => {
+    const name = companyInput.value.trim();
+    if(name === "") {
+        alert("الرجاء إدخال اسم الشركة أولاً");
+        return;
+    }
+
+    // فتح PayPal
+    window.open(paypalLink, "_blank");
+
+    // بعد الدفع (تجريبي)
+    const docRef = db.collection("squares").doc(selectedAd.dataset.id);
+    docRef.set({
+        name: name,
+        sold: true
+    }).then(() => {
+        selectedAd.textContent = name;
+        selectedAd.classList.add('sold');
+        alert("تم تسجيل شركتك في المربع بعد الدفع");
+        modal.style.display = "none";
+    });
+});
+
+window.addEventListener('click', (e) => {
+    if(e.target == modal) modal.style.display = "none";
+});
+</script>
+
+</body>
+</html>
